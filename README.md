@@ -1,36 +1,55 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Community Forum — Saved Posts
 
-## Getting Started
+A course-platform discussion feed with an end-to-end **Saved Posts** (bookmark) feature.
+Built as a single Next.js (App Router) app with route handlers: SQLite + Drizzle,
+TanStack Query v5, Zod, next-intl, Vitest. See [NOTES.md](NOTES.md) for design decisions
+and trade-offs.
 
-First, run the development server:
+## Setup
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+# install
+npm install
+
+# create schema and seed data
+npm run db:migrate && npm run db:seed
+
+# start the app (API + UI)
+npm run dev          # http://localhost:3000
+
+# run unit + API tests
+npm test
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Auth is stubbed via the `x-user-id` header; the header is injected by the typed API
+client and driven by the user switcher in the UI.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Seeded users and enrollments (4 courses: `c-js`, `c-db`, `c-react`, `c-api`):
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| User | Enrollments |
+| --- | --- |
+| `u-alice` (student) | `c-js`, `c-db`, `c-react` |
+| `u-bilal` (student) | `c-js`, `c-api` |
+| `u-clara` (student) | `c-db`, `c-react` |
+| `u-mod` (moderator) | none — sees every course |
 
-## Learn More
+## Handy scripts
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm run db:generate   # regenerate migrations from src/db/schema.ts
+npm run db:studio     # browse the database in Drizzle Studio
+npm run test:watch    # vitest in watch mode
+npm run build         # production build (type-checks with strict TS)
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## API surface
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Method | Route | Purpose |
+| --- | --- | --- |
+| GET | `/api/courses/:courseId/posts` | Paginated course feed, newest first, hydrated with `hasSaved`/`savesCount` |
+| POST | `/api/posts/:postId/save` | Save (idempotent; reactivates a soft-deleted save) |
+| DELETE | `/api/posts/:postId/save` | Un-save (soft delete) |
+| GET | `/api/me/saved` | Current user's saved posts, most-recently-saved first, paginated |
+| DELETE | `/api/posts/:postId` | Remove a post (moderator only) |
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Status codes: `401` unauthenticated → `404` missing resource → `403` not allowed.

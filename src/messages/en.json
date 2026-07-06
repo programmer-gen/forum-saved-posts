@@ -1,0 +1,18 @@
+{
+  "nav": { "feed": "Feed", "saved": "Saved" },
+  "feed": {
+    "title": "Discussion",
+    "loading": "Loading posts…",
+    "notEnrolled": "These posts are hidden because you're not enrolled in this course."
+  },
+  "saved": {
+    "title": "Saved posts",
+    "empty": "Nothing saved yet — bookmark posts from the feed."
+  },
+  "post": {
+    "savesCount": "{count, plural, =0 {No saves} one {# save} other {# saves}}",
+    "save": "Save",
+    "unsave": "Unsave"
+  },
+  "pagination": { "prev": "Previous", "next": "Next" }
+}
