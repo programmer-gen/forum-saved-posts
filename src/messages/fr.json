@@ -1,0 +1,18 @@
+{
+  "nav": { "feed": "Fil", "saved": "Enregistrés" },
+  "feed": {
+    "title": "Discussion",
+    "loading": "Chargement des publications…",
+    "notEnrolled": "Ces publications sont masquées car vous n'êtes pas inscrit à ce cours."
+  },
+  "saved": {
+    "title": "Publications enregistrées",
+    "empty": "Rien d'enregistré pour l'instant — ajoutez des publications depuis le fil."
+  },
+  "post": {
+    "savesCount": "{count, plural, =0 {Aucun enregistrement} one {# enregistrement} other {# enregistrements}}",
+    "save": "Enregistrer",
+    "unsave": "Retirer"
+  },
+  "pagination": { "prev": "Précédent", "next": "Suivant" }
+}

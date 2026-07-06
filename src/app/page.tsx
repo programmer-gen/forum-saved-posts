@@ -23,9 +23,8 @@ export default function FeedPage() {
   const me = useMe();
   const canView = me.data
     ? me.data.role === "moderator" || me.data.enrolledCourseIds.includes(courseId)
-    : undefined; // undefined while the profile loads
-
-  // don't fire a request we know will 403 — the server still enforces it regardless
+    : undefined; 
+    
   const feed = useFeed(courseId, page, { enabled: canView === true });
   const toggle = useToggleSave();
 

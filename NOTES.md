@@ -6,44 +6,59 @@
 npm install
 npm run db:migrate && npm run db:seed
 npm run dev          # http://localhost:3000
-npm test             # unit + API tests (uses a throwaway test.db)
+npm test            
 ```
 
-## Key decisions
+## Design decisions
 
-- **Schema**: single `saved_posts` row per (user, post); soft delete via `deletedAt`;
-  `UNIQUE(userId, postId)` makes duplicate active saves structurally impossible.
-  `saved_posts.post_id` has `ON DELETE CASCADE`, so a moderator deleting a post
-  removes its saves in the same statement.
-- **Concurrency & idempotency**: `decideSave`/`decideUnsave` are pure, DB-free functions
-  (unit-tested); persistence uses `INSERT … ON CONFLICT DO UPDATE`, so racing
-  save requests collapse into one row. The check-then-act read is a fast path for
-  no-ops — the unique index + upsert is what actually protects correctness.
-- **Auth**: stubbed via the `x-user-id` header; `requireUser` loads role + enrollments.
-  It's a per-route helper rather than middleware because middleware runs on the edge
-  runtime, where the better-sqlite3 client can't go. Ordering: 401 → 404 → 403.
-  The saved list lives at `/api/me/saved`, so reading another user's list is
-  structurally impossible.
-- **hasSaved/savesCount hydration**: 3 constant queries per page (posts, grouped
-  counts, user's saves via `inArray`) — O(1) queries regardless of page size, no N+1.
-- **403 vs 404 trade-off**: returning 403 for unenrolled access leaks post existence;
-  acceptable here, would return 404 in a privacy-sensitive product.
-- **i18n**: next-intl without locale routing — a `locale` cookie read in
-  `src/i18n/request.ts`, no middleware. Two catalogs ship (`en`, `ur`); plural rules
-  are exercised via `savesCount`. There's deliberately no locale switcher in the UI —
-  to see the second locale, set the cookie in the browser console
-  (`document.cookie = "locale=ur"`) and reload; `<html lang>`/`dir` follow it
-  (Urdu renders RTL).
-- **Testing seam**: the DB file is env-driven (`DB_FILE`), and migrate/seed are
-  importable functions — API tests run the real route handlers against a
-  throwaway `test.db`.
+**Schema.** One `saved_posts` row per (user, post), forever. Un-save sets `deletedAt`
+instead of deleting, so history survives, and re-saving clears `deletedAt` on the same
+row rather than inserting a new one. The unique index on `(userId, postId)` is what
+actually guarantees you can't get duplicate active saves. `post_id` cascades on delete,
+so when a moderator removes a post its saves go with it.
+
+**Idempotency and concurrency.** The save/un-save decision (create vs reactivate vs
+no-op) lives in pure functions in `src/core/save-post.ts` so it can be unit tested
+without touching a database. The write itself is `INSERT … ON CONFLICT DO UPDATE`:
+if two save requests race, they collapse into the same row. There's a `findFirst`
+before the write, but that's just to skip the write when nothing would change —
+the unique index plus the upsert is what makes it correct.
+
+**Auth.** Stubbed with an `x-user-id` header, as the brief allows. `requireUser`
+loads the user's role and enrollments on each request. I went with a per-route helper
+rather than Next middleware because middleware runs on the edge runtime and
+better-sqlite3 can't. Errors come back 401 before 404 before 403. The saved list
+endpoint is `/api/me/saved` — there's no user id in the path to tamper with.
+
+One trade-off worth naming: returning 403 when a student hits a post outside their
+enrollment leaks that the post exists. Fine for a course forum; in anything
+privacy-sensitive I'd return 404 there instead.
+
+**Saved flags.** `hasSaved`/`savesCount` for a page of posts is three queries total
+(the page itself, grouped counts, the user's own saves), all keyed by `inArray` on
+the page's post ids. Page size doesn't change the query count.
+
+**i18n.** next-intl, but without locale routing — the locale comes from a cookie read
+in `src/i18n/request.ts`, and anything unrecognized falls back to `en`. Two catalogs,
+`en` and `fr`. I didn't build a locale switcher; to see French, run
+`document.cookie = "locale=fr"` in the console and reload. `<html lang>` follows.
+
+**Tests.** The DB filename is env-driven (`DB_FILE`) and migrate/seed are plain
+importable functions, so the API tests run the real route handlers against a
+throwaway `test.db` built from the actual migration files.
 
 ## Descoped
 
-Offset pagination (cursor would be next), comments/likes as data (display-only),
-rate limiting, real sessions, moderator UI beyond the delete endpoint.
+- Cursor pagination — offset is fine at this size, and the API shape wouldn't change.
+- Likes/comments/views. The brief mentions them as product context, but Saved Posts
+  doesn't need them, so they don't exist here at all.
+- Rate limiting, real sessions.
+- A moderator UI. The `DELETE /api/posts/:id` endpoint, its auth check, and a test
+  for the student-gets-403 case are all there; I didn't spend UI time on it.
 
 ## With another day
 
-Cursor pagination, Postgres via docker-compose (2-file swap thanks to Drizzle),
-Playwright e2e for the toggle flow, optimistic update for the saved-list view itself.
+Postgres behind docker-compose (the swap is the db client and the `sqlite-core`
+import in the schema, roughly two files), cursor pagination, a Playwright run of the
+save/unsave toggle, and an optimistic update for the saved list itself — right now
+only the feed updates optimistically and the saved list refetches.

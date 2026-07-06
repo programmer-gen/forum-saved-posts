@@ -10,7 +10,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const messages = await getMessages();
 
   return (
-    <html lang={locale} dir={locale === "ur" ? "rtl" : "ltr"}>
+    <html lang={locale}>
       {/* suppressHydrationWarning: browser extensions (e.g. ColorZilla's
           cz-shortcut-listen) inject attributes on <body> before React hydrates,
           producing a false-positive mismatch. Applies to this element's
