@@ -1,15 +1,20 @@
 # Community Forum — Saved Posts
 
 A course-platform discussion feed with an end-to-end **Saved Posts** (bookmark) feature.
-Built as a single Next.js (App Router) app with route handlers: SQLite + Drizzle,
-TanStack Query v5, Zod, next-intl, Vitest. See [NOTES.md](NOTES.md) for design decisions
-and trade-offs.
+Built as a single Next.js (App Router) app with route handlers: PostgreSQL (Docker) +
+Drizzle, TanStack Query v5, Zod, next-intl, Vitest. See [NOTES.md](NOTES.md) for design
+decisions and trade-offs.
 
 ## Setup
+
+Requires Docker (for Postgres) and Node 20+.
 
 ```bash
 # install
 npm install
+
+# start Postgres (also creates the forum_test database used by the tests)
+npm run db:up        # = docker compose up -d
 
 # create schema and seed data
 npm run db:migrate && npm run db:seed
@@ -20,6 +25,11 @@ npm run dev          # http://localhost:3000
 # run unit + API tests
 npm test
 ```
+
+No `.env` needed locally — the defaults match `docker-compose.yml`
+(`postgres://postgres:postgres@localhost:5433/forum` — host port 5433 to avoid
+clashing with any local Postgres). Set `DATABASE_URL` to
+point anywhere else (see `.env.example`).
 
 Auth is stubbed via the `x-user-id` header; the header is injected by the typed API
 client and driven by the user switcher in the UI.

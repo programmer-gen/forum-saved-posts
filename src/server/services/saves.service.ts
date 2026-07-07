@@ -73,7 +73,7 @@ export async function getSavedList(
   const ids = pageRows.map((r) => r.post.id);
   const counts = ids.length
     ? await db
-        .select({ postId: savedPosts.postId, count: sql<number>`count(*)` })
+        .select({ postId: savedPosts.postId, count: sql<number>`count(*)::int` })
         .from(savedPosts)
         .where(and(inArray(savedPosts.postId, ids), isNull(savedPosts.deletedAt)))
         .groupBy(savedPosts.postId)

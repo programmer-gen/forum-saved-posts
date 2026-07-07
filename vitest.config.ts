@@ -6,6 +6,9 @@ export default defineConfig({
   test: {
     include: ["tests/**/*.test.ts"],
     environment: "node",
-    env: { DB_FILE: "test.db" },
+    // forum_test is created by docker/init-test-db.sql on first container start
+    env: { DATABASE_URL: "postgres://postgres:postgres@localhost:5433/forum_test" },
+    // schema setup happens once in beforeAll; parallel files would race on the shared test DB
+    fileParallelism: false,
   },
 });

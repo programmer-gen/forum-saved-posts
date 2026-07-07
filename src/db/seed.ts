@@ -1,4 +1,4 @@
-import { db } from "./index";
+import { db, pool } from "./index";
 import { users, courses, enrollments, posts, savedPosts } from "./schema";
 
 export async function seed() {
@@ -23,8 +23,6 @@ export async function seed() {
     { id: "c-api", title: "Web APIs & Auth" },
   ]);
 
-  // Every student has a different enrollment set.
-  // Bilal is NOT in c-db → that's the 403 case the API tests rely on.
   await db.insert(enrollments).values([
     { userId: "u-alice", courseId: "c-js" },
     { userId: "u-alice", courseId: "c-db" },
@@ -35,7 +33,6 @@ export async function seed() {
     { userId: "u-clara", courseId: "c-react" },
   ]);
 
-  // even index → c-js, odd index → c-db (ids stay p-1..p-12 — tests reference them)
   const POST_CONTENT: { title: string; body: string }[] = [
     { title: "Why does [] + [] return an empty string?", body: "I ran [] + [] in the console expecting an error, but got \"\". Digging in, both arrays get coerced to primitives via toString() before the + applies. Sharing my notes on the full coercion chain here." },
     { title: "Normalization vs. denormalization for a course catalog", body: "Our assignment schema has courses, sections, and instructors. I went full 3NF and now my queries have five joins. When is it acceptable to denormalize for read-heavy workloads?" },
@@ -90,8 +87,11 @@ export async function seed() {
   console.log("Seeded ✔");
 }
 
-// run directly: npm run db:seed
-// (argv check instead of require.main — this module is also imported by vitest, which runs ESM)
 if (process.argv[1]?.endsWith("seed.ts")) {
-  seed();
+  seed()
+    .then(() => pool.end())
+    .catch((err) => {
+      console.error(err);
+      process.exit(1);
+    });
 }

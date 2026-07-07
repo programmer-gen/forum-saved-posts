@@ -4,9 +4,10 @@
 
 ```bash
 npm install
+npm run db:up        # Postgres via docker compose (also creates the test database)
 npm run db:migrate && npm run db:seed
 npm run dev          # http://localhost:3000
-npm test            
+npm test
 ```
 
 ## Design decisions
@@ -26,8 +27,8 @@ the unique index plus the upsert is what makes it correct.
 
 **Auth.** Stubbed with an `x-user-id` header, as the brief allows. `requireUser`
 loads the user's role and enrollments on each request. I went with a per-route helper
-rather than Next middleware because middleware runs on the edge runtime and
-better-sqlite3 can't. Errors come back 401 before 404 before 403. The saved list
+rather than Next middleware because middleware runs on the edge runtime, where the
+node-postgres pool can't live. Errors come back 401 before 404 before 403. The saved list
 endpoint is `/api/me/saved` — there's no user id in the path to tamper with.
 
 One trade-off worth naming: returning 403 when a student hits a post outside their
@@ -43,9 +44,10 @@ in `src/i18n/request.ts`, and anything unrecognized falls back to `en`. Two cata
 `en` and `fr`. I didn't build a locale switcher; to see French, run
 `document.cookie = "locale=fr"` in the console and reload. `<html lang>` follows.
 
-**Tests.** The DB filename is env-driven (`DB_FILE`) and migrate/seed are plain
-importable functions, so the API tests run the real route handlers against a
-throwaway `test.db` built from the actual migration files.
+**Tests.** The connection string is env-driven (`DATABASE_URL`) and migrate/seed are
+plain importable functions, so the API tests run the real route handlers against a
+throwaway `forum_test` database (created by the compose init script) built from the
+actual migration files. Test files run serially — they share that database.
 
 ## Descoped
 
@@ -58,7 +60,7 @@ throwaway `test.db` built from the actual migration files.
 
 ## With another day
 
-Postgres behind docker-compose (the swap is the db client and the `sqlite-core`
-import in the schema, roughly two files), cursor pagination, a Playwright run of the
-save/unsave toggle, and an optimistic update for the saved list itself — right now
-only the feed updates optimistically and the saved list refetches.
+A hosted Postgres (e.g. Neon) so the Vercel deployment has a database — the code
+already reads `DATABASE_URL`, so it's config, not code. Then cursor pagination, a
+Playwright run of the save/unsave toggle, and an optimistic update for the saved list
+itself — right now only the feed updates optimistically and the saved list refetches.

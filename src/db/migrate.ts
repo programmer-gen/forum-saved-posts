@@ -1,5 +1,13 @@
-import { migrate } from "drizzle-orm/better-sqlite3/migrator";
-import { db } from "./index";
+import { migrate } from "drizzle-orm/node-postgres/migrator";
+import { db, pool } from "./index";
 
-migrate(db, { migrationsFolder: "./drizzle" });
-console.log("Migrated ✔");
+async function main() {
+  await migrate(db, { migrationsFolder: "./drizzle" });
+  console.log("Migrated ✔");
+  await pool.end();
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

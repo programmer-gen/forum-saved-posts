@@ -1,13 +1,19 @@
-// Runs the real route handlers against a throwaway DB (DB_FILE=test.db, set in vitest.config.ts).
-import { beforeAll, describe, it, expect } from "vitest";
+// Runs the real route handlers against the throwaway forum_test database
+// (DATABASE_URL is set in vitest.config.ts; the DB is created by docker compose).
+import { beforeAll, afterAll, describe, it, expect } from "vitest";
 import { NextRequest } from "next/server";
 
 beforeAll(async () => {
-  const { migrate } = await import("drizzle-orm/better-sqlite3/migrator");
+  const { migrate } = await import("drizzle-orm/node-postgres/migrator");
   const { db } = await import("@/db");
-  migrate(db, { migrationsFolder: "./drizzle" });
+  await migrate(db, { migrationsFolder: "./drizzle" });
   const { seed } = await import("@/db/seed");
   await seed();
+});
+
+afterAll(async () => {
+  const { pool } = await import("@/db");
+  await pool.end();
 });
 
 function reqAs(userId: string | null, url: string, method = "GET") {

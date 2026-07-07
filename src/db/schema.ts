@@ -1,18 +1,20 @@
 import { relations } from "drizzle-orm";
-import { sqliteTable, text, integer, primaryKey, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { pgTable, pgEnum, text, timestamp, primaryKey, uniqueIndex } from "drizzle-orm/pg-core";
 
-export const users = sqliteTable("users", {
+export const roleEnum = pgEnum("role", ["student", "moderator"]);
+
+export const users = pgTable("users", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
-  role: text("role", { enum: ["student", "moderator"] }).notNull(),
+  role: roleEnum("role").notNull(),
 });
 
-export const courses = sqliteTable("courses", {
+export const courses = pgTable("courses", {
   id: text("id").primaryKey(),
   title: text("title").notNull(),
 });
 
-export const enrollments = sqliteTable(
+export const enrollments = pgTable(
   "enrollments",
   {
     userId: text("user_id").notNull().references(() => users.id),
@@ -21,24 +23,24 @@ export const enrollments = sqliteTable(
   (t) => [primaryKey({ columns: [t.userId, t.courseId] })]
 );
 
-export const posts = sqliteTable("posts", {
+export const posts = pgTable("posts", {
   id: text("id").primaryKey(),
   courseId: text("course_id").notNull().references(() => courses.id),
   authorId: text("author_id").notNull().references(() => users.id),
   title: text("title").notNull(),
   body: text("body").notNull(),
-  createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
 });
 
-export const savedPosts = sqliteTable(
+export const savedPosts = pgTable(
   "saved_posts",
   {
     id: text("id").primaryKey(),
     userId: text("user_id").notNull().references(() => users.id),
     // cascade: moderator post-deletion removes its saves in one statement
     postId: text("post_id").notNull().references(() => posts.id, { onDelete: "cascade" }),
-    savedAt: integer("saved_at", { mode: "timestamp" }).notNull(),
-    deletedAt: integer("deleted_at", { mode: "timestamp" }), // null = active
+    savedAt: timestamp("saved_at", { withTimezone: true }).notNull(),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }), // null = active
   },
   (t) => [uniqueIndex("user_post_unique").on(t.userId, t.postId)]
 );

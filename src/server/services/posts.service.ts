@@ -29,8 +29,9 @@ export async function getFeed(opts: {
   if (ids.length === 0) return { items: [], hasMore: false };
 
   // 2) active save counts for these posts, one grouped query
+  // (::int — pg returns count(*) as bigint, which node-postgres would give us as a string)
   const counts = await db
-    .select({ postId: savedPosts.postId, count: sql<number>`count(*)` })
+    .select({ postId: savedPosts.postId, count: sql<number>`count(*)::int` })
     .from(savedPosts)
     .where(and(inArray(savedPosts.postId, ids), isNull(savedPosts.deletedAt)))
     .groupBy(savedPosts.postId);
